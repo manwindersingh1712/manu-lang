@@ -57,3 +57,42 @@ Tom & Jerry <3
 ```
 
 → `<p>Tom &amp; Jerry &lt;3</p>`
+
+## Headings
+
+A line that starts with `= ` is a section, `== ` a subsection and `=== ` a
+sub-subsection. The space after the `=` signs is required, and there are only
+three levels. The post title is the page's `<h1>`, so headings render as `<h2>`
+to `<h4>`.
+
+```
+= Why git
+== The short answer
+=== A detail
+```
+
+→
+
+```html
+<h2>Why git</h2>
+<h3>The short answer</h3>
+<h4>A detail</h4>
+```
+
+A heading is always one line. It ends the paragraph before it, with no blank
+line needed:
+
+```
+some text
+= Next
+```
+
+→
+
+```html
+<p>some text</p>
+<h2>Next</h2>
+```
+
+Spaces around the heading text are removed, and the text is escaped like
+paragraph text.

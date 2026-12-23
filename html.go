@@ -2,16 +2,26 @@ package manu
 
 import (
 	"html"
+	"strconv"
 	"strings"
 )
 
-// HTML writes doc as HTML, one <p> per paragraph, with all text escaped.
+// HTML writes doc as HTML, with all text escaped.
+// Heading levels start at <h2>, because the post title is the <h1>.
 func HTML(doc Document) string {
 	var b strings.Builder
-	for _, p := range doc.Paragraphs {
-		b.WriteString("<p>")
-		b.WriteString(html.EscapeString(p.Text))
-		b.WriteString("</p>\n")
+	for _, block := range doc.Blocks {
+		switch bl := block.(type) {
+		case Paragraph:
+			b.WriteString("<p>")
+			b.WriteString(html.EscapeString(bl.Text))
+			b.WriteString("</p>\n")
+		case Heading:
+			tag := "h" + strconv.Itoa(bl.Level+1)
+			b.WriteString("<" + tag + ">")
+			b.WriteString(html.EscapeString(bl.Text))
+			b.WriteString("</" + tag + ">\n")
+		}
 	}
 	return b.String()
 }

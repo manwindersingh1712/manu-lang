@@ -8,14 +8,23 @@ func TestHTML(t *testing.T) {
 		doc  Document
 		want string
 	}{
+		// Paragraphs
 		{"empty", Document{}, ""},
-		{"one paragraph", Document{[]Paragraph{{"hello"}}}, "<p>hello</p>\n"},
-		{"two paragraphs", Document{[]Paragraph{{"one"}, {"two"}}}, "<p>one</p>\n<p>two</p>\n"},
-		{"special characters", Document{[]Paragraph{{`Tom & Jerry <3 "hi" it's`}}},
+		{"one paragraph", Document{Blocks: []Block{Paragraph{"hello"}}}, "<p>hello</p>\n"},
+		{"two paragraphs", Document{Blocks: []Block{Paragraph{"one"}, Paragraph{"two"}}}, "<p>one</p>\n<p>two</p>\n"},
+		{"special characters", Document{Blocks: []Block{Paragraph{`Tom & Jerry <3 "hi" it's`}}},
 			"<p>Tom &amp; Jerry &lt;3 &#34;hi&#34; it&#39;s</p>\n"},
-		{"tags stay text", Document{[]Paragraph{{"<script>alert(1)</script>"}}},
+		{"tags stay text", Document{Blocks: []Block{Paragraph{"<script>alert(1)</script>"}}},
 			"<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n"},
-		{"already escaped", Document{[]Paragraph{{"&amp;"}}}, "<p>&amp;amp;</p>\n"},
+		{"already escaped", Document{Blocks: []Block{Paragraph{"&amp;"}}}, "<p>&amp;amp;</p>\n"},
+
+		// Headings: level 1 is <h2>, because the post title is the <h1>
+		{"section", Document{Blocks: []Block{Heading{Level: 1, Text: "Why git"}}}, "<h2>Why git</h2>\n"},
+		{"subsection", Document{Blocks: []Block{Heading{Level: 2, Text: "The short answer"}}}, "<h3>The short answer</h3>\n"},
+		{"sub-subsection", Document{Blocks: []Block{Heading{Level: 3, Text: "A detail"}}}, "<h4>A detail</h4>\n"},
+		{"heading escaped", Document{Blocks: []Block{Heading{Level: 1, Text: "Q&A <live>"}}}, "<h2>Q&amp;A &lt;live&gt;</h2>\n"},
+		{"heading then paragraph", Document{Blocks: []Block{Heading{Level: 1, Text: "Next"}, Paragraph{"text"}}},
+			"<h2>Next</h2>\n<p>text</p>\n"},
 	}
 
 	for _, tc := range tests {
