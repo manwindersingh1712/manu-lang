@@ -10,6 +10,11 @@ import (
 // Heading levels start at <h2>, because the post title is the <h1>.
 func HTML(doc Document) string {
 	var b strings.Builder
+	if doc.Details.Title != "" {
+		b.WriteString("<h1>")
+		b.WriteString(html.EscapeString(doc.Details.Title))
+		b.WriteString("</h1>\n")
+	}
 	for _, block := range doc.Blocks {
 		switch bl := block.(type) {
 		case Paragraph:

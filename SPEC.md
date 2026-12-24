@@ -133,3 +133,50 @@ any id already used:
 → `notes`, `notes-2`, `notes-3`
 
 A heading whose text leaves nothing for an id, such as `= !!!`, is an error.
+
+## Details
+
+A post starts with its details: lines that begin with `:: `, then a key, then
+the value. Blank lines between them are allowed. The first line that is not a
+detail starts the body.
+
+```
+:: title   Why I keep my blog in git
+:: summary Every edit, versioned forever.
+:: date    2026-12-24
+
+The body starts here.
+```
+
+The key is the first word after `:: `. The value is the rest of the line, with
+spaces around it removed. Keys are lowercase. These are the keys:
+
+| Key | Meaning |
+|---|---|
+| `title` | **Required.** The post title |
+| `summary` | One line, used on the homepage and in feeds |
+| `hero` | The picture at the top of the post |
+| `tags` | Comma-separated |
+| `date` | `YYYY-MM-DD`. Overrides the date taken from git |
+| `status` | `draft` or `published` (the default) |
+| `author` | Overrides the site author |
+| `slug` | Overrides the address of the post |
+
+The title is written as the page's `<h1>`, before the body, and escaped like
+any other text:
+
+```
+:: title Why git
+
+Hello.
+```
+
+→
+
+```html
+<h1>Why git</h1>
+<p>Hello.</p>
+```
+
+These are errors: a missing title, a key that is repeated, unknown or not
+lowercase, a detail with no value, and a `::` line after the body has started.

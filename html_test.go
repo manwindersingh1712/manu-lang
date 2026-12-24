@@ -25,6 +25,12 @@ func TestHTML(t *testing.T) {
 		{"heading escaped", Document{Blocks: []Block{Heading{Level: 1, Text: "Q&A <live>", ID: "qa-live"}}}, "<h2 id=\"qa-live\">Q&amp;A &lt;live&gt;</h2>\n"},
 		{"heading then paragraph", Document{Blocks: []Block{Heading{Level: 1, Text: "Next", ID: "next"}, Paragraph{"text"}}},
 			"<h2 id=\"next\">Next</h2>\n<p>text</p>\n"},
+
+		// Details: the title is the page's <h1>, written before the body
+		{"title first", Document{Details: Details{Title: "Why git"}, Blocks: []Block{Paragraph{"Hello."}}},
+			"<h1>Why git</h1>\n<p>Hello.</p>\n"},
+		{"title escaped", Document{Details: Details{Title: "Q&A <live>"}}, "<h1>Q&amp;A &lt;live&gt;</h1>\n"},
+		{"other details not written", Document{Details: Details{Summary: "S", Date: "2026-12-24"}}, ""},
 	}
 
 	for _, tc := range tests {

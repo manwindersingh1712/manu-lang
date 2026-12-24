@@ -12,6 +12,7 @@ func Parse(src string) Document {
 	var doc Document
 	var lines []string
 	used := map[string]bool{}
+	inBody := false
 
 	flush := func() {
 		if len(lines) > 0 {
@@ -27,6 +28,11 @@ func Parse(src string) Document {
 			flush()
 			continue
 		}
+		if !inBody && strings.HasPrefix(line, ":: ") {
+			setDetail(&doc.Details, line)
+			continue
+		}
+		inBody = true
 		if h, ok := parseHeading(line); ok {
 			flush()
 			h.ID = uniqueID(headingID(h.Text), used)
@@ -38,6 +44,31 @@ func Parse(src string) Document {
 	flush()
 
 	return doc
+}
+
+// setDetail reads one ":: key value" line into d. Unknown keys are ignored
+// for now.
+func setDetail(d *Details, line string) {
+	key, value, _ := strings.Cut(strings.TrimPrefix(line, ":: "), " ")
+	value = strings.TrimSpace(value)
+	switch key {
+	case "title":
+		d.Title = value
+	case "summary":
+		d.Summary = value
+	case "hero":
+		d.Hero = value
+	case "tags":
+		d.Tags = value
+	case "date":
+		d.Date = value
+	case "status":
+		d.Status = value
+	case "author":
+		d.Author = value
+	case "slug":
+		d.Slug = value
+	}
 }
 
 // parseHeading reports whether line is a heading: one to three "=" signs,

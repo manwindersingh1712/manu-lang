@@ -1,8 +1,22 @@
 package manu
 
-// Document is a parsed .manu file: its blocks, in the order they appear.
+// Document is a parsed .manu file: its details, then its blocks in the order
+// they appear.
 type Document struct {
-	Blocks []Block
+	Details Details
+	Blocks  []Block
+}
+
+// Details are the ":: key value" lines at the top of a post.
+type Details struct {
+	Title   string
+	Summary string
+	Hero    string
+	Tags    string
+	Date    string
+	Status  string
+	Author  string
+	Slug    string
 }
 
 // Block is one piece of a document, such as a paragraph or a heading.

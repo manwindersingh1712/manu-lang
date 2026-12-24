@@ -88,3 +88,44 @@ func TestHeadingID(t *testing.T) {
 		})
 	}
 }
+
+func TestParseDetails(t *testing.T) {
+	tests := []struct {
+		name        string
+		src         string
+		wantDetails Details
+		wantBlocks  []Block
+	}{
+		{"no details", "Hello.", Details{}, []Block{Paragraph{"Hello."}}},
+		{"title only", ":: title Why git\n\nHello.",
+			Details{Title: "Why git"}, []Block{Paragraph{"Hello."}}},
+		{"all keys", ":: title T\n:: summary S\n:: hero h.png\n:: tags git, writing\n" +
+			":: date 2026-12-24\n:: status draft\n:: author M\n:: slug my-post",
+			Details{Title: "T", Summary: "S", Hero: "h.png", Tags: "git, writing",
+				Date: "2026-12-24", Status: "draft", Author: "M", Slug: "my-post"}, nil},
+		{"aligned values", ":: title   Why git\n:: summary Every edit.",
+			Details{Title: "Why git", Summary: "Every edit."}, nil},
+		{"inner spaces kept", ":: title  Two  spaces  ",
+			Details{Title: "Two  spaces"}, nil},
+		{"blank lines between details", "\n:: title T\n\n\n:: date 2026-12-24\n\nBody",
+			Details{Title: "T", Date: "2026-12-24"}, []Block{Paragraph{"Body"}}},
+		{"body straight after details", ":: title T\nBody",
+			Details{Title: "T"}, []Block{Paragraph{"Body"}}},
+		{"heading after details", ":: title T\n\n= Start",
+			Details{Title: "T"}, []Block{Heading{Level: 1, Text: "Start", ID: "start"}}},
+		{"windows line endings", ":: title T\r\n:: date 2026-12-24\r\n\r\nBody\r\n",
+			Details{Title: "T", Date: "2026-12-24"}, []Block{Paragraph{"Body"}}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := Parse(tc.src)
+			if got.Details != tc.wantDetails {
+				t.Errorf("Parse(%q).Details = %+v, want %+v", tc.src, got.Details, tc.wantDetails)
+			}
+			if !slices.Equal(got.Blocks, tc.wantBlocks) {
+				t.Errorf("Parse(%q).Blocks = %#v, want %#v", tc.src, got.Blocks, tc.wantBlocks)
+			}
+		})
+	}
+}
