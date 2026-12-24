@@ -18,7 +18,7 @@ func HTML(doc Document) string {
 			b.WriteString("</p>\n")
 		case Heading:
 			tag := "h" + strconv.Itoa(bl.Level+1)
-			b.WriteString("<" + tag + ">")
+			b.WriteString("<" + tag + ` id="` + html.EscapeString(bl.ID) + `">`)
 			b.WriteString(html.EscapeString(bl.Text))
 			b.WriteString("</" + tag + ">\n")
 		}

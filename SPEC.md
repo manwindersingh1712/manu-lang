@@ -96,3 +96,40 @@ some text
 
 Spaces around the heading text are removed, and the text is escaped like
 paragraph text.
+
+### Heading links
+
+Every heading gets an `id`, so it can be linked to as `#id`. The id is made
+from the heading text:
+
+- Letters are made lowercase. Letters from any language are kept.
+- Digits are kept.
+- Spaces and hyphens become a single `-`, with none at the start or end.
+- Everything else is dropped.
+
+```
+= Why git
+== Q&A: what's new?
+=== Café 🌍
+```
+
+→
+
+```html
+<h2 id="why-git">Why git</h2>
+<h3 id="qa-whats-new">Q&amp;A: what&#39;s new?</h3>
+<h4 id="café">Café 🌍</h4>
+```
+
+Ids are unique within a post. A repeated id gets `-2`, `-3` and so on, skipping
+any id already used:
+
+```
+= Notes
+= Notes
+= Notes
+```
+
+→ `notes`, `notes-2`, `notes-3`
+
+A heading whose text leaves nothing for an id, such as `= !!!`, is an error.

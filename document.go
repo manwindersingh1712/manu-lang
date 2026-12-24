@@ -17,9 +17,11 @@ type Paragraph struct {
 }
 
 // Heading is a section title. Level is 1 for "=", 2 for "==" and 3 for "===".
+// ID is unique within the document, for links such as #why-git.
 type Heading struct {
 	Level int
 	Text  string
+	ID    string
 }
 
 func (Paragraph) block() {}

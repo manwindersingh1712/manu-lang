@@ -1,12 +1,17 @@
 package manu
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+	"unicode"
+)
 
 // Parse reads src in one pass and splits it into blocks.
 // Lines next to each other form a paragraph; a blank line or a heading ends it.
 func Parse(src string) Document {
 	var doc Document
 	var lines []string
+	used := map[string]bool{}
 
 	flush := func() {
 		if len(lines) > 0 {
@@ -24,6 +29,7 @@ func Parse(src string) Document {
 		}
 		if h, ok := parseHeading(line); ok {
 			flush()
+			h.ID = uniqueID(headingID(h.Text), used)
 			doc.Blocks = append(doc.Blocks, h)
 			continue
 		}
@@ -45,4 +51,35 @@ func parseHeading(line string) (Heading, bool) {
 		return Heading{}, false
 	}
 	return Heading{Level: level, Text: strings.TrimSpace(line[level:])}, true
+}
+
+// headingID makes a link id from heading text: lowercase letters and digits,
+// with spaces and hyphens turned into single hyphens. Everything else is dropped.
+func headingID(text string) string {
+	var b strings.Builder
+	pending := false
+	for _, r := range text {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			if pending && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			pending = false
+			b.WriteRune(unicode.ToLower(r))
+		case r == ' ' || r == '-':
+			pending = true
+		}
+	}
+	return b.String()
+}
+
+// uniqueID returns id, or id-2, id-3 and so on if it is taken, and marks the
+// result as used.
+func uniqueID(id string, used map[string]bool) string {
+	result := id
+	for n := 2; used[result]; n++ {
+		result = id + "-" + strconv.Itoa(n)
+	}
+	used[result] = true
+	return result
 }
