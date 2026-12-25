@@ -340,6 +340,20 @@ Each tag gets a page at `tags/<tag>/`, listing its posts newest first. A
 post's date line links to its tags, and the feed lists them as categories.
 `tags` cannot be a post's address.
 
+Every page tells search engines and answer engines what it is, using the
+site's `url` for full addresses:
+
+- A `canonical` link, plus Open Graph and Twitter card tags (title, summary,
+  address, site name; on a post also its dates, author, tags and hero).
+- schema.org data as JSON-LD: a `BlogPosting` on each post (headline,
+  summary, dates, author, tags, word count, hero, the blog it belongs to) and
+  a `Blog` on the homepage listing its posts.
+- `sitemap.xml`, listing the homepage, every post with its updated date, and
+  every tag page. Drafts are never in it.
+- A draft built with `-drafts` or on its own asks not to be indexed.
+
+A post built on its own has no site `url`, so it gets no canonical link.
+
 Dates come from git, so they are never written by hand:
 
 - **Published** is `:: date` if set, otherwise the date of the file's first

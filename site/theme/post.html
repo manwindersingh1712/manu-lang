@@ -6,7 +6,22 @@
 <title>{{.Post.Doc.Details.Title}}{{if .HasHome}} · {{.Site.Title}}{{end}}</title>
 {{with .Post.Doc.Details.Summary}}<meta name="description" content="{{.}}">
 {{end}}{{with .Post.Author}}<meta name="author" content="{{.}}">
-{{end}}<link rel="stylesheet" href="../style.css">
+{{end}}{{if .Post.Draft}}<meta name="robots" content="noindex">
+{{end}}{{with .URL}}<link rel="canonical" href="{{.}}">
+<meta property="og:url" content="{{.}}">
+{{end}}<meta property="og:type" content="article">
+<meta property="og:title" content="{{.Post.Doc.Details.Title}}">
+{{with .Post.Doc.Details.Summary}}<meta property="og:description" content="{{.}}">
+{{end}}{{if .HasHome}}<meta property="og:site_name" content="{{.Site.Title}}">
+{{end}}{{with .Image}}<meta property="og:image" content="{{.}}">
+{{end}}<meta property="og:locale" content="en">
+<meta property="article:published_time" content="{{rfc3339 .Post.Published}}">
+<meta property="article:modified_time" content="{{rfc3339 .Post.Updated}}">
+{{with .Post.Author}}<meta property="article:author" content="{{.}}">
+{{end}}{{range .Post.Doc.Details.Tags}}<meta property="article:tag" content="{{.}}">
+{{end}}<meta name="twitter:card" content="{{if .Image}}summary_large_image{{else}}summary{{end}}">
+<script type="application/ld+json">{{.Schema}}</script>
+<link rel="stylesheet" href="../style.css">
 {{if .HasHome}}<link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="../feed.xml">
 {{end}}</head>
 <body>

@@ -17,6 +17,9 @@ type page struct {
 	HasHome bool   // false when building a single post
 	Tag     string // the tag a tag page is for
 	Root    string // the path from this page back to the homepage
+	URL     string // full address of this page, or "" when the blog has none
+	Image   string // full address of the page's picture, or ""
+	Schema  any    // schema.org data, written as JSON-LD
 }
 
 // writePost writes outDir/<slug>/index.html and copies the post's pictures
@@ -25,6 +28,9 @@ type page struct {
 func writePost(outDir string, cfg Config, p Post, hasHome bool) error {
 	dir := filepath.Join(outDir, p.Slug)
 	data := page{Site: cfg, Post: p, HasHome: hasHome,
+		URL:    postAddress(cfg, p),
+		Image:  heroAddress(cfg, p),
+		Schema: postSchema(cfg, p, hasHome),
 		// The renderer escapes every piece of text, so its output is safe to
 		// place in the page as it is.
 		Body: template.HTML(render.BodyHTML(p.Doc)),
@@ -37,7 +43,8 @@ func writePost(outDir string, cfg Config, p Post, hasHome bool) error {
 
 // writeHome writes the homepage, listing every post.
 func writeHome(outDir string, cfg Config, posts []Post) error {
-	return renderPage(filepath.Join(outDir, "index.html"), "home.html", page{Site: cfg, Posts: posts, HasHome: true})
+	data := page{Site: cfg, Posts: posts, HasHome: true, URL: cfg.address(""), Schema: blogSchema(cfg, posts)}
+	return renderPage(filepath.Join(outDir, "index.html"), "home.html", data)
 }
 
 // writeTags writes tags/<tag>/index.html for every tag, listing its posts in
@@ -50,7 +57,8 @@ func writeTags(outDir string, cfg Config, posts []Post) error {
 		}
 	}
 	for tag, tagged := range byTag {
-		data := page{Site: cfg, Posts: tagged, HasHome: true, Tag: tag, Root: "../../"}
+		data := page{Site: cfg, Posts: tagged, HasHome: true, Tag: tag, Root: "../../",
+			URL: cfg.address(tagsDir + "/" + tag + "/")}
 		if err := renderPage(filepath.Join(outDir, tagsDir, tag, "index.html"), "tag.html", data); err != nil {
 			return err
 		}

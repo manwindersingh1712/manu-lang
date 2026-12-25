@@ -19,6 +19,7 @@ var staticFiles = []string{"style.css", "globe.js"}
 var templates = template.Must(template.New("").Funcs(template.FuncMap{
 	"date":    func(t time.Time) string { return t.Format("Jan 2, 2006") },
 	"iso":     func(t time.Time) string { return t.Format(time.DateOnly) },
+	"rfc3339": timestamp,
 	"sameDay": func(a, b time.Time) bool { return a.Format(time.DateOnly) == b.Format(time.DateOnly) },
 }).ParseFS(theme, "theme/*.html"))
 

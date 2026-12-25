@@ -45,6 +45,9 @@ func Build(srcDir, outDir string, opts Options) error {
 	if err := writeTags(outDir, cfg, posts); err != nil {
 		return err
 	}
+	if err := writeSitemap(filepath.Join(outDir, "sitemap.xml"), cfg, posts); err != nil {
+		return err
+	}
 	return writeFeed(filepath.Join(outDir, "feed.xml"), cfg, posts)
 }
 

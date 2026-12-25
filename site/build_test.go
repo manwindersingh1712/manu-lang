@@ -36,12 +36,23 @@ func TestBuild(t *testing.T) {
 	}
 
 	home := read(t, filepath.Join(out, "index.html"))
-	newer, renamed, older := strings.Index(home, "Newer &amp; better"), strings.Index(home, "Renamed"), strings.Index(home, "Older")
+	_, list, _ := strings.Cut(home, `<ul class="posts">`)
+	newer, renamed, older := strings.Index(list, "Newer &amp; better"), strings.Index(list, "Renamed"), strings.Index(list, "Older")
 	if newer < 0 || renamed < 0 || older < 0 || !(newer < renamed && renamed < older) {
 		t.Errorf("homepage should list posts newest first:\n%s", home)
 	}
 	if strings.Contains(home, "Unfinished") {
 		t.Error("homepage lists a draft")
+	}
+	for _, want := range []string{
+		`<link rel="canonical" href="https://example.com/blog/">`,
+		`<meta property="og:type" content="website">`,
+		`"@type":"Blog","name":"Notes"`,
+		`"blogPost":[{"@type":"BlogPosting","headline":"Newer \u0026 better"`,
+	} {
+		if !strings.Contains(home, want) {
+			t.Errorf("homepage is missing %q:\n%s", want, home)
+		}
 	}
 
 	post := read(t, filepath.Join(out, "newer", "index.html"))
@@ -57,6 +68,16 @@ func TestBuild(t *testing.T) {
 		`<a class="brand" href="../">Notes</a>`,
 		`<a href="../feed.xml">RSS</a>`,
 		` · <a href="../tags/go/">go</a>, <a href="../tags/git/">git</a></p>`,
+		`<link rel="canonical" href="https://example.com/blog/newer/">`,
+		`<meta property="og:title" content="Newer &amp; better">`,
+		`<meta property="og:description" content="The second.">`,
+		`<meta property="article:published_time" content="2026-03-04T00:00:00Z">`,
+		`<meta property="article:tag" content="git">`,
+		`<meta name="twitter:card" content="summary">`,
+		`"@type":"BlogPosting","headline":"Newer \u0026 better"`,
+		`"author":{"@type":"Person","name":"Pat"}`,
+		`"keywords":"go, git"`,
+		`"isPartOf":{"@type":"Blog","name":"Notes","url":"https://example.com/blog/"}`,
 	} {
 		if !strings.Contains(post, want) {
 			t.Errorf("post page is missing %q:\n%s", want, post)
@@ -70,6 +91,8 @@ func TestBuild(t *testing.T) {
 		"2 posts tagged go",
 		`<a href="../../newer/">Newer &amp; better</a>`,
 		`<link rel="stylesheet" href="../../style.css">`,
+		`<link rel="canonical" href="https://example.com/blog/tags/go/">`,
+		`<meta name="description" content="Posts tagged go on Notes">`,
 	} {
 		if !strings.Contains(goTag, want) {
 			t.Errorf("tag page is missing %q:\n%s", want, goTag)
@@ -83,6 +106,21 @@ func TestBuild(t *testing.T) {
 	}
 	if gitTag := read(t, filepath.Join(out, "tags", "git", "index.html")); !strings.Contains(gitTag, "1 post tagged git") {
 		t.Errorf("git tag page should count 1 post:\n%s", gitTag)
+	}
+
+	sitemap := read(t, filepath.Join(out, "sitemap.xml"))
+	for _, want := range []string{
+		"<loc>https://example.com/blog/</loc>",
+		"<loc>https://example.com/blog/newer/</loc>",
+		"<loc>https://example.com/blog/custom-address/</loc>",
+		"<loc>https://example.com/blog/tags/git/</loc>",
+	} {
+		if !strings.Contains(sitemap, want) {
+			t.Errorf("sitemap is missing %q:\n%s", want, sitemap)
+		}
+	}
+	if strings.Contains(sitemap, "unfinished") || strings.Contains(sitemap, "draft-only") {
+		t.Errorf("sitemap includes a draft:\n%s", sitemap)
 	}
 
 	feed := read(t, filepath.Join(out, "feed.xml"))
@@ -158,6 +196,12 @@ func TestBuildPost(t *testing.T) {
 		t.Errorf("slug = %q, want notes", p.Slug)
 	}
 	page := read(t, filepath.Join(out, "notes", "index.html"))
+	if !strings.Contains(page, `<meta name="robots" content="noindex">`) {
+		t.Errorf("a draft should ask not to be indexed:\n%s", page)
+	}
+	if strings.Contains(page, "canonical") || strings.Contains(page, "isPartOf") {
+		t.Errorf("a single post has no address or blog to point to:\n%s", page)
+	}
 	if strings.Contains(page, "feed.xml") || strings.Contains(page, `href="../"`) || strings.Contains(page, "../tags/") {
 		t.Errorf("a single post should not link to a homepage, feed or tag pages:\n%s", page)
 	}

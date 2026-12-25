@@ -5,7 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Site.Title}}</title>
 {{with .Site.Description}}<meta name="description" content="{{.}}">
-{{end}}<link rel="stylesheet" href="style.css">
+<meta property="og:description" content="{{.}}">
+{{end}}{{with .Site.Author}}<meta name="author" content="{{.}}">
+{{end}}{{with .URL}}<link rel="canonical" href="{{.}}">
+<meta property="og:url" content="{{.}}">
+{{end}}<meta property="og:type" content="website">
+<meta property="og:title" content="{{.Site.Title}}">
+<meta property="og:site_name" content="{{.Site.Title}}">
+<meta property="og:locale" content="en">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{{.Schema}}</script>
+<link rel="stylesheet" href="style.css">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
 <link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="feed.xml">
 </head>
 <body>

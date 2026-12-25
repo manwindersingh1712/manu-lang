@@ -28,11 +28,15 @@ type Post struct {
 // Draft reports whether the post is marked :: status draft.
 func (p Post) Draft() bool { return p.Doc.Details.Status == "draft" }
 
+// WordCount counts the words in the body, leaving out the details.
+func (p Post) WordCount() int {
+	return len(strings.Fields(render.Markdown(ast.Document{Blocks: p.Doc.Blocks})))
+}
+
 // ReadingMinutes estimates how long the body takes to read, at 200 words a
 // minute, rounded up. It is never less than one minute.
 func (p Post) ReadingMinutes() int {
-	words := len(strings.Fields(render.Markdown(ast.Document{Blocks: p.Doc.Blocks})))
-	return max(1, (words+199)/200)
+	return max(1, (p.WordCount()+199)/200)
 }
 
 // CheckPost reads file and reports every mistake in it: the language's own
