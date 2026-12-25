@@ -6,6 +6,11 @@
 Manu is a small, strict markup language for blogs kept in git, and a `manu`
 command that turns `.manu` files into a static website.
 
+**Live example:** https://manwindersingh1712.github.io/manu-lang/, built from
+[`examples/blog`](examples/blog) on every push to `main`.
+
+[![A Manu post: centred title, author, date, reading time and tags above a dot globe](docs/screenshot.png)](https://manwindersingh1712.github.io/manu-lang/syntax/)
+
 ## Why
 
 I wanted my own blog that covers what Markdown is missing, and reads more like
