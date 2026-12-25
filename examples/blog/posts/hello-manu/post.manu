@@ -1,0 +1,47 @@
+:: title   A tour of Manu
+:: summary Every part of the language on one page.
+:: tags    manu, writing
+:: date    2026-12-24
+
+// Comments like this one never reach the page.
+
+Manu is a small, strict markup language. Text is *strong*, _emphasised_ or
+`code`, and links look like [this one](https://go.dev). Maths such as 2 * 3
+and names such as snake_case stay exactly as typed.
+
+= Lists
+
+- Bullet items start with a dash
+- An item can continue
+  on the next line, indented by two spaces
+
+1. Numbered items count up from one
+2. Like this
+
+= Quotes and code
+
+> Version history is the most underrated feature a blog can have.
+
+```go
+func main() {
+	fmt.Println("hello, manu")
+}
+```
+
+= Named blocks
+
+::: note
+A note is neutral.
+:::
+
+::: take
+This is my own opinion, marked so tools can tell.
+:::
+
+::: update 2026-12-24
+Updates carry their date.
+:::
+
+---
+
+![A dot globe, the picture every post gets](globe.svg)

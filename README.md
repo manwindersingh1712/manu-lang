@@ -34,10 +34,25 @@ Every edit is versioned, every post is a plain file,
 and the history is the changelog.
 ```
 
+## Use
+
+```sh
+go install github.com/manwindersingh1712/manu-lang/cmd/manu@latest
+
+manu new "My first post"        # starts posts/my-first-post/post.manu as a draft
+manu check .                    # reports every mistake, with file and line
+manu build -drafts -o public .  # builds the site, drafts included
+manu md -w posts/my-first-post/post.manu   # a README.md copy for GitHub
+manu ast posts/my-first-post/post.manu     # the parsed post as JSON
+```
+
+A blog is a folder with `site.manu` and a `posts` folder. See
+[`examples/blog`](examples/blog) and [`SPEC.md`](SPEC.md).
+[`examples/publish.yml`](examples/publish.yml) publishes it to GitHub Pages.
+
 ## Status
 
-Early and in progress. I am building it piece by piece: paragraphs first, then
-headings, inline text, bigger blocks, the command, and the theme.
+Every feature in the plan is built. Next: publishing the blog.
 
 ## How it was made
 

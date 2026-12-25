@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Post.Doc.Details.Title}}{{if .HasHome}} · {{.Site.Title}}{{end}}</title>
+{{with .Post.Doc.Details.Summary}}<meta name="description" content="{{.}}">
+{{end}}<link rel="stylesheet" href="../style.css">
+{{if .HasHome}}<link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="../feed.xml">
+{{end}}</head>
+<body>
+<main>
+{{if .HasHome}}<nav><a href="../">{{.Site.Title}}</a></nav>
+{{end}}<header class="post-head">
+<h1>{{.Post.Doc.Details.Title}}</h1>
+<p class="dates"><time datetime="{{iso .Post.Published}}">{{date .Post.Published}}</time>{{if not (sameDay .Post.Published .Post.Updated)}} · updated <time datetime="{{iso .Post.Updated}}">{{date .Post.Updated}}</time>{{end}}{{if .Post.Draft}} · draft{{end}}</p>
+{{with .Post.Doc.Details.Hero}}<img class="hero" src="{{.}}" alt="">
+{{else}}<canvas class="globe" data-seed="{{.Post.Slug}}" width="112" height="112" aria-hidden="true"></canvas>
+{{end}}</header>
+<article>
+{{.Body}}</article>
+{{with .Post.History}}<p class="history"><a href="{{.}}">See every revision</a></p>
+{{end}}</main>
+{{if .HasHome}}<footer><a href="../feed.xml">RSS</a></footer>
+{{end}}<script src="../globe.js" defer></script>
+</body>
+</html>

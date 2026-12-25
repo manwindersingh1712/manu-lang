@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Site.Title}}</title>
+{{with .Site.Description}}<meta name="description" content="{{.}}">
+{{end}}<link rel="stylesheet" href="style.css">
+<link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="feed.xml">
+</head>
+<body>
+<main class="home">
+<header>
+<h1>{{.Site.Title}}</h1>
+{{with .Site.Description}}<p class="description">{{.}}</p>
+{{end}}</header>
+<ul class="posts">
+{{range .Posts}}<li>
+<a href="{{.Slug}}/">{{.Doc.Details.Title}}</a>
+<time datetime="{{iso .Published}}">{{date .Published}}</time>{{if .Draft}} · draft{{end}}
+{{with .Doc.Details.Summary}}<p>{{.}}</p>
+{{end}}</li>
+{{else}}<li>No posts yet.</li>
+{{end}}</ul>
+</main>
+<footer><a href="feed.xml">RSS</a></footer>
+</body>
+</html>
