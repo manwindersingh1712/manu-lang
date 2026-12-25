@@ -14,7 +14,7 @@ import (
 type Config struct {
 	Title       string // name of the blog
 	Author      string // default author of every post
-	URL         string // full address of the homepage, such as https://manwindersingh.tech/blog
+	URL         string // full address of the homepage, such as https://manwindersingh1712.github.io/manu-lang
 	Description string // one line for the homepage and the feed
 	Repo        string // GitHub address of the posts' repository, for revision links
 	Branch      string // branch for revision links; "main" if not set

@@ -333,7 +333,7 @@ blog/
 A post's address is its folder name, or `:: slug`. `manu build` writes the
 homepage, one folder per post with its pictures, and `feed.xml`. Every link
 between pages is relative, so the site works under any path, such as
-`https://manwindersingh.tech/blog`. Drafts are left out unless `-drafts` is
+`https://manwindersingh1712.github.io/manu-lang`. Drafts are left out unless `-drafts` is
 given, and are never in the feed.
 
 Each tag gets a page at `tags/<tag>/`, listing its posts newest first. A

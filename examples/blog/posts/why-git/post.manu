@@ -1,11 +1,54 @@
 :: title   Why I keep my blog in git
-:: summary Every edit, versioned forever.
-:: tags    git, writing
-:: date    2026-12-20
+:: summary Every edit, versioned forever, and readable by humans and machines.
+:: tags    git, writing, tools
+:: date    2026-12-16
 
-A blog in git gets history for free. Every change is a commit, so readers can
-see what changed and when.
+Most blogs hide their history. You read a post, the author quietly fixes it
+next week, and nobody ever knows what changed. I wanted the opposite: a blog
+where *every* edit is public and nothing disappears.
 
-= The short answer
+= The setup
 
-Plain files last.
+Every post is a plain text file in a public repository. When I push, a GitHub
+Action runs `manu build` and the site updates a minute later.
+
+- posts are files, so any editor works
+- history is free, because git already tracks it
+- the build is one binary with no dependencies
+
+::: take
+Version history is the most underrated feature a blog can have. If you are
+willing to be wrong in public, you should also be willing to show your edits.
+:::
+
+= Why a new format?
+
+Markdown is great, but it was never designed for this. It has several ways to
+write the same thing, no real place for metadata, and it quietly renders
+mistakes instead of telling you about them. Manu is strict on purpose:
+
+```
+post.manu:12: ::: note opened here is never closed with :::
+```
+
+== What the format adds
+
+1. Metadata is part of the language, so `:: hero` and `:: tags` are checked.
+2. Named blocks like _take_, _note_ and _update_ replace raw HTML.
+3. Every file compiles to HTML, Markdown and a JSON syntax tree.
+
+::: tip
+Run `manu md` and every post gets a README.md mirror, so the repository reads
+nicely on GitHub too.
+:::
+
+::: update 2026-12-16
+First version of this post, written while building Manu v0.1.
+:::
+
+---
+
+> The best time to start keeping history was the first post. The second best
+> time is now.
+
+Read the [Manu spec](https://github.com/manwindersingh1712/manu-lang/blob/main/SPEC.md) if you want to try it.
