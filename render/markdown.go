@@ -1,13 +1,15 @@
-package manu
+package render
 
 import (
 	"strconv"
 	"strings"
+
+	"github.com/manwindersingh1712/manu-lang/ast"
 )
 
 // Markdown writes doc as GitHub-flavoured Markdown, so a post reads well when
 // browsing the repository. Named blocks become GitHub alerts.
-func Markdown(doc Document) string {
+func Markdown(doc ast.Document) string {
 	var parts []string
 	if doc.Details.Title != "" {
 		parts = append(parts, "# "+mdEscape(doc.Details.Title, true))
@@ -32,17 +34,17 @@ var mdAlerts = map[string]string{
 
 // mdBlocks returns each block as Markdown text. Blocks are joined by a blank
 // line.
-func mdBlocks(blocks []Block) []string {
+func mdBlocks(blocks []ast.Block) []string {
 	var parts []string
 	for _, block := range blocks {
 		switch bl := block.(type) {
-		case Paragraph:
+		case ast.Paragraph:
 			parts = append(parts, mdInline(bl.Content, true))
-		case Heading:
+		case ast.Heading:
 			parts = append(parts, strings.Repeat("#", bl.Level+1)+" "+mdEscape(bl.Text, false))
-		case Divider:
+		case ast.Divider:
 			parts = append(parts, "---")
-		case List:
+		case ast.List:
 			var lines []string
 			for i, item := range bl.Items {
 				marker := "- "
@@ -52,22 +54,22 @@ func mdBlocks(blocks []Block) []string {
 				lines = append(lines, marker+mdInline(item.Content, false))
 			}
 			parts = append(parts, strings.Join(lines, "\n"))
-		case Quote:
+		case ast.Quote:
 			parts = append(parts, quoteMD(strings.Join(mdBlocks(bl.Blocks), "\n\n")))
-		case CodeBlock:
+		case ast.CodeBlock:
 			fence := "```"
 			for strings.Contains(bl.Code, fence) {
 				fence += "`"
 			}
 			parts = append(parts, fence+bl.Lang+"\n"+bl.Code+"\n"+fence)
-		case NamedBlock:
+		case ast.NamedBlock:
 			head := mdAlerts[bl.Kind]
 			if bl.Kind == "update" {
 				head = "> **Update " + bl.Date + "**"
 			}
 			inner := strings.Join(mdBlocks(bl.Blocks), "\n\n")
 			parts = append(parts, head+"\n>\n"+quoteMD(inner))
-		case Figure:
+		case ast.Figure:
 			parts = append(parts, "!["+mdEscape(bl.Caption, false)+"]("+bl.Src+")")
 		}
 	}
@@ -87,19 +89,19 @@ func quoteMD(s string) string {
 	return strings.Join(lines, "\n")
 }
 
-func mdInline(nodes []Inline, lineStart bool) string {
+func mdInline(nodes []ast.Inline, lineStart bool) string {
 	var b strings.Builder
 	for i, node := range nodes {
 		switch n := node.(type) {
-		case Text:
+		case ast.Text:
 			b.WriteString(mdEscape(n.Text, lineStart && i == 0))
-		case Code:
+		case ast.Code:
 			b.WriteString("`" + n.Text + "`")
-		case Strong:
+		case ast.Strong:
 			b.WriteString("**" + mdInline(n.Content, false) + "**")
-		case Emphasis:
+		case ast.Emphasis:
 			b.WriteString("_" + mdInline(n.Content, false) + "_")
-		case Link:
+		case ast.Link:
 			b.WriteString("[" + mdInline(n.Content, false) + "](" + n.URL + ")")
 		}
 	}
@@ -124,11 +126,26 @@ func mdEscape(s string, lineStart bool) string {
 		case strings.IndexByte("#-+=", out[0]) >= 0:
 			out = "\\" + out
 		default:
-			if _, _, _, ok := listMarker(out); ok {
-				dot := strings.IndexByte(out, '.')
+			if dot, ok := numberedListStart(out); ok {
 				out = out[:dot] + "\\" + out[dot:]
 			}
 		}
 	}
 	return out
+}
+
+// numberedListStart reports whether s starts the way a Markdown numbered list
+// item does, digits then a dot then a space or the end, and where the dot is.
+func numberedListStart(s string) (dot int, ok bool) {
+	digits := 0
+	for digits < len(s) && s[digits] >= '0' && s[digits] <= '9' {
+		digits++
+	}
+	if digits == 0 || digits == len(s) || s[digits] != '.' {
+		return 0, false
+	}
+	if digits+1 < len(s) && s[digits+1] != ' ' {
+		return 0, false
+	}
+	return digits, true
 }

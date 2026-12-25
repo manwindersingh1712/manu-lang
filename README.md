@@ -1,5 +1,8 @@
 # Manu
 
+[![CI](https://github.com/manwindersingh1712/manu-lang/actions/workflows/ci.yml/badge.svg)](https://github.com/manwindersingh1712/manu-lang/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/manwindersingh1712/manu-lang.svg)](https://pkg.go.dev/github.com/manwindersingh1712/manu-lang)
+
 Manu is a small, strict markup language for blogs kept in git, and a `manu`
 command that turns `.manu` files into a static website.
 
@@ -34,10 +37,18 @@ Every edit is versioned, every post is a plain file,
 and the history is the changelog.
 ```
 
-## Use
+## Install
+
+Manu needs Go 1.27 or later, and nothing else: it uses only the standard
+library.
 
 ```sh
 go install github.com/manwindersingh1712/manu-lang/cmd/manu@latest
+```
+
+## Use
+
+```sh
 
 manu new "My first post"        # starts posts/my-first-post/post.manu as a draft
 manu check .                    # reports every mistake, with file and line
@@ -49,6 +60,41 @@ manu ast posts/my-first-post/post.manu     # the parsed post as JSON
 A blog is a folder with `site.manu` and a `posts` folder. See
 [`examples/blog`](examples/blog) and [`SPEC.md`](SPEC.md).
 [`examples/publish.yml`](examples/publish.yml) publishes it to GitHub Pages.
+
+## Use it from Go
+
+```go
+doc, err := parser.Parse("post.manu", src) // every mistake, with its line
+if err != nil {
+	log.Fatal(err)
+}
+page := render.HTML(doc)
+```
+
+## Layout
+
+| Folder | What it does |
+|---|---|
+| [`ast`](ast) | The parsed post: its details, blocks and inline text. Data only, plus JSON. |
+| [`parser`](parser) | Reads `.manu` text into an `ast.Document`, one file per kind of block. |
+| [`render`](render) | Turns a document into HTML or Markdown. |
+| [`site`](site) | Builds the static site: pages, tags, feed, pictures and dates from git. |
+| [`cmd/manu`](cmd/manu) | The `manu` command, one file per subcommand. |
+
+Each step only knows the one before it: `parser` and `render` depend on `ast`,
+`site` puts them together, and `cmd/manu` is a thin layer over `site`.
+
+## Develop
+
+```sh
+gofmt -l .        # must print nothing
+go vet ./...
+go test ./...
+go test ./parser -run '^$' -fuzz FuzzParse -fuzztime 1m   # look for crashes
+```
+
+CI runs the same checks on Linux and macOS, with the race detector, plus a
+short fuzz run.
 
 ## Status
 

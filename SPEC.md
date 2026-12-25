@@ -348,3 +348,6 @@ Dates come from git, so they are never written by hand:
 - A file that is not in git uses its modification time.
 
 When `repo` is set, each post links to its history on GitHub.
+
+A post's author is `:: author`, or the site's `author` if the post has none.
+It is shown before the date.

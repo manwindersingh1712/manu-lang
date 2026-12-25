@@ -1,0 +1,8 @@
+# Keeps the GitHub Actions in .github/workflows up to date. Manu has no Go
+# dependencies, so only actions are watched.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -1,4 +1,4 @@
-package manu
+package parser
 
 import (
 	"cmp"

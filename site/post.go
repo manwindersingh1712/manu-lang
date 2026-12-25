@@ -1,6 +1,7 @@
 package site
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -8,14 +9,17 @@ import (
 	"strings"
 	"time"
 
-	manu "github.com/manwindersingh1712/manu-lang"
+	"github.com/manwindersingh1712/manu-lang/ast"
+	"github.com/manwindersingh1712/manu-lang/parser"
+	"github.com/manwindersingh1712/manu-lang/render"
 )
 
 // Post is one parsed post, with what the site needs to show it.
 type Post struct {
-	Doc       manu.Document
+	Doc       ast.Document
 	File      string // path of the .manu file
 	Slug      string // address of the post, under the blog's url
+	Author    string // :: author, or the site's author; may be ""
 	Published time.Time
 	Updated   time.Time
 	History   string // address of the file's commits on GitHub, or ""
@@ -27,24 +31,24 @@ func (p Post) Draft() bool { return p.Doc.Details.Status == "draft" }
 // ReadingMinutes estimates how long the body takes to read, at 200 words a
 // minute, rounded up. It is never less than one minute.
 func (p Post) ReadingMinutes() int {
-	words := len(strings.Fields(manu.Markdown(manu.Document{Blocks: p.Doc.Blocks})))
+	words := len(strings.Fields(render.Markdown(ast.Document{Blocks: p.Doc.Blocks})))
 	return max(1, (words+199)/200)
 }
 
 // CheckPost reads file and reports every mistake in it: the language's own
 // errors, a missing title, and pictures that are not in the post's folder.
-func CheckPost(file string) (manu.Document, error) {
+func CheckPost(file string) (ast.Document, error) {
 	src, err := os.ReadFile(file)
 	if err != nil {
-		return manu.Document{}, err
+		return ast.Document{}, err
 	}
-	doc, err := manu.Parse(file, string(src))
-	var errs manu.ErrorList
+	doc, err := parser.Parse(file, string(src))
+	var errs parser.ErrorList
 	if err != nil && !errors.As(err, &errs) {
 		return doc, err
 	}
 	fail := func(num int, format string, args ...any) {
-		errs = append(errs, &manu.Error{File: file, Line: num, Msg: fmt.Sprintf(format, args...)})
+		errs = append(errs, &parser.Error{File: file, Line: num, Msg: fmt.Sprintf(format, args...)})
 	}
 
 	if doc.Details.Title == "" {
@@ -66,15 +70,15 @@ func CheckPost(file string) (manu.Document, error) {
 
 // figures finds every picture, including those inside quotes and named
 // blocks.
-func figures(blocks []manu.Block) []manu.Figure {
-	var out []manu.Figure
+func figures(blocks []ast.Block) []ast.Figure {
+	var out []ast.Figure
 	for _, b := range blocks {
 		switch b := b.(type) {
-		case manu.Figure:
+		case ast.Figure:
 			out = append(out, b)
-		case manu.Quote:
+		case ast.Quote:
 			out = append(out, figures(b.Blocks)...)
-		case manu.NamedBlock:
+		case ast.NamedBlock:
 			out = append(out, figures(b.Blocks)...)
 		}
 	}
@@ -111,7 +115,7 @@ func LoadPost(file string, cfg Config) (Post, error) {
 	if err != nil {
 		return Post{}, err
 	}
-	p := Post{Doc: doc, File: file, Slug: doc.Details.Slug}
+	p := Post{Doc: doc, File: file, Slug: doc.Details.Slug, Author: cmp.Or(doc.Details.Author, cfg.Author)}
 
 	if p.Slug == "" {
 		base := filepath.Base(file)
@@ -120,8 +124,8 @@ func LoadPost(file string, cfg Config) (Post, error) {
 		} else {
 			p.Slug = strings.TrimSuffix(base, ".manu")
 		}
-		if !manu.ValidSlug(p.Slug) {
-			return Post{}, manu.ErrorList{{File: file, Line: 1, Msg: fmt.Sprintf(
+		if !parser.ValidSlug(p.Slug) {
+			return Post{}, parser.ErrorList{{File: file, Line: 1, Msg: fmt.Sprintf(
 				"%q cannot be used as the post's address: rename it, or add :: slug", p.Slug)}}
 		}
 	}

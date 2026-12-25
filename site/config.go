@@ -1,4 +1,3 @@
-// Package site turns a folder of .manu posts into a static website.
 package site
 
 import (
@@ -8,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	manu "github.com/manwindersingh1712/manu-lang"
+	"github.com/manwindersingh1712/manu-lang/parser"
 )
 
 // Config is the blog's own details, read from site.manu.
@@ -35,9 +34,9 @@ func LoadConfig(path string) (Config, error) {
 
 func parseConfig(path, src string) (Config, error) {
 	var cfg Config
-	var errs manu.ErrorList
+	var errs parser.ErrorList
 	fail := func(num int, format string, args ...any) {
-		errs = append(errs, &manu.Error{File: path, Line: num, Msg: fmt.Sprintf(format, args...)})
+		errs = append(errs, &parser.Error{File: path, Line: num, Msg: fmt.Sprintf(format, args...)})
 	}
 
 	seen := map[string]bool{}

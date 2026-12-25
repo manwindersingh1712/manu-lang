@@ -1,10 +1,12 @@
-package manu
+package parser
 
 import (
 	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/manwindersingh1712/manu-lang/ast"
 )
 
 // escapable are the characters a backslash makes literal.
@@ -12,7 +14,7 @@ const escapable = "\\`*_[]()!:=>-#./"
 
 // inline joins the lines of a paragraph or list item and reads the text
 // inside them. Mistakes are reported on the line where they happen.
-func (p *parser) inline(lines []line) []Inline {
+func (p *parser) inline(lines []line) []ast.Inline {
 	var b strings.Builder
 	starts := make([]int, len(lines)) // where each line starts in the joined text
 	for i, l := range lines {
@@ -57,11 +59,11 @@ func (p *inlineParser) isOpen(c byte) bool {
 // run reads until closer, or to the end of the text when closer is 0.
 // closed is false if the text ended, or a marker that belongs to an outer
 // level was found, before closer.
-func (p *inlineParser) run(closer byte) (nodes []Inline, closed bool) {
+func (p *inlineParser) run(closer byte) (nodes []ast.Inline, closed bool) {
 	var text strings.Builder
 	flush := func() {
 		if text.Len() > 0 {
-			nodes = append(nodes, Text{Text: text.String()})
+			nodes = append(nodes, ast.Text{Text: text.String()})
 			text.Reset()
 		}
 	}
@@ -90,7 +92,7 @@ func (p *inlineParser) run(closer byte) (nodes []Inline, closed bool) {
 				p.fail(p.pos, "empty code span ``")
 			} else {
 				flush()
-				nodes = append(nodes, Code{Text: p.s[p.pos+1 : p.pos+1+end]})
+				nodes = append(nodes, ast.Code{Text: p.s[p.pos+1 : p.pos+1+end]})
 			}
 			p.pos += end + 2
 
@@ -123,14 +125,14 @@ func (p *inlineParser) run(closer byte) (nodes []Inline, closed bool) {
 			inner, ok := p.nested(c)
 			if !ok {
 				p.fail(start, string(c)+" is never closed (write \\"+string(c)+" for a literal one)")
-				nodes = append(nodes, Text{Text: string(c)})
+				nodes = append(nodes, ast.Text{Text: string(c)})
 				nodes = append(nodes, inner...)
 				continue
 			}
 			if c == '*' {
-				nodes = append(nodes, Strong{Content: inner})
+				nodes = append(nodes, ast.Strong{Content: inner})
 			} else {
-				nodes = append(nodes, Emphasis{Content: inner})
+				nodes = append(nodes, ast.Emphasis{Content: inner})
 			}
 
 		case c == '[':
@@ -153,7 +155,7 @@ func (p *inlineParser) run(closer byte) (nodes []Inline, closed bool) {
 }
 
 // nested reads the inside of a marker, with the marker pushed on the stack.
-func (p *inlineParser) nested(closer byte) ([]Inline, bool) {
+func (p *inlineParser) nested(closer byte) ([]ast.Inline, bool) {
 	p.open = append(p.open, closer)
 	inner, ok := p.run(closer)
 	p.open = p.open[:len(p.open)-1]
@@ -161,18 +163,18 @@ func (p *inlineParser) nested(closer byte) ([]Inline, bool) {
 }
 
 // link reads [text](url) from the "[" at p.pos.
-func (p *inlineParser) link() []Inline {
+func (p *inlineParser) link() []ast.Inline {
 	start := p.pos
 	p.pos++
 	inner, ok := p.nested(']')
 	if !ok {
 		p.fail(start, "[ is never closed (write \\[ for a literal one)")
-		return append([]Inline{Text{Text: "["}}, inner...)
+		return append([]ast.Inline{ast.Text{Text: "["}}, inner...)
 	}
 	if p.pos >= len(p.s) || p.s[p.pos] != '(' {
 		p.fail(start, "a link needs its address in ( ) right after ] (write \\[ for a literal [)")
-		nodes := append([]Inline{Text{Text: "["}}, inner...)
-		return append(nodes, Text{Text: "]"})
+		nodes := append([]ast.Inline{ast.Text{Text: "["}}, inner...)
+		return append(nodes, ast.Text{Text: "]"})
 	}
 	end := strings.IndexByte(p.s[p.pos:], ')')
 	if end < 0 {
@@ -185,7 +187,7 @@ func (p *inlineParser) link() []Inline {
 	if msg := checkURL(url); msg != "" {
 		p.fail(start, "link: "+msg)
 	}
-	return []Inline{Link{Content: inner, URL: url}}
+	return []ast.Inline{ast.Link{Content: inner, URL: url}}
 }
 
 // canOpen reports whether the * or _ at p.pos starts a word: it comes after

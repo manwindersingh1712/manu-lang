@@ -46,7 +46,7 @@ func writeFeed(path string, cfg Config, posts []Post) error {
 			GUID:        link,
 			PubDate:     p.Published.Format(time.RFC1123Z),
 			Description: p.Doc.Details.Summary,
-			Categories:  p.Doc.Details.TagList(),
+			Categories:  p.Doc.Details.Tags,
 		})
 	}
 	data, err := xml.MarshalIndent(feed, "", "  ")

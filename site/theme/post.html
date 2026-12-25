@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Post.Doc.Details.Title}}{{if .HasHome}} · {{.Site.Title}}{{end}}</title>
 {{with .Post.Doc.Details.Summary}}<meta name="description" content="{{.}}">
+{{end}}{{with .Post.Author}}<meta name="author" content="{{.}}">
 {{end}}<link rel="stylesheet" href="../style.css">
 {{if .HasHome}}<link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="../feed.xml">
 {{end}}</head>
@@ -14,7 +15,7 @@
 {{end}}<article>
 <header class="post-head">
 <h1>{{.Post.Doc.Details.Title}}</h1>
-<p class="meta"><time datetime="{{iso .Post.Published}}">{{date .Post.Published}}</time>{{if not (sameDay .Post.Published .Post.Updated)}} · updated <time datetime="{{iso .Post.Updated}}">{{date .Post.Updated}}</time>{{end}} · {{.Post.ReadingMinutes}} min read{{if .Post.Draft}} · draft{{end}}{{if .HasHome}}{{range $i, $tag := .Post.Doc.Details.TagList}}{{if $i}},{{else}} ·{{end}} <a href="../tags/{{$tag}}/">{{$tag}}</a>{{end}}{{end}}</p>
+<p class="meta">{{with .Post.Author}}{{.}} · {{end}}<time datetime="{{iso .Post.Published}}">{{date .Post.Published}}</time>{{if not (sameDay .Post.Published .Post.Updated)}} · updated <time datetime="{{iso .Post.Updated}}">{{date .Post.Updated}}</time>{{end}} · {{.Post.ReadingMinutes}} min read{{if .Post.Draft}} · draft{{end}}{{if .HasHome}}{{range $i, $tag := .Post.Doc.Details.Tags}}{{if $i}},{{else}} ·{{end}} <a href="../tags/{{$tag}}/">{{$tag}}</a>{{end}}{{end}}</p>
 </header>
 {{with .Post.Doc.Details.Hero}}<img class="hero" src="{{.}}" alt="">
 {{else}}<canvas class="hero-art" data-seed="{{.Post.Slug}}" aria-hidden="true"></canvas>

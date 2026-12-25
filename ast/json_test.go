@@ -1,8 +1,10 @@
-package manu
+package ast_test
 
 import (
 	"encoding/json"
 	"testing"
+
+	"github.com/manwindersingh1712/manu-lang/parser"
 )
 
 func TestJSON(t *testing.T) {
@@ -12,7 +14,7 @@ func TestJSON(t *testing.T) {
 		want string
 	}{
 		{"empty", "", `{"details":{},"blocks":null}`},
-		{"details", ":: title T\n:: tags a, b", `{"details":{"title":"T","tags":"a, b"},"blocks":null}`},
+		{"details", ":: title T\n:: tags a, b", `{"details":{"title":"T","tags":["a","b"]},"blocks":null}`},
 		{"paragraph", "Hi *you*.", `{"details":{},"blocks":[{"type":"paragraph","content":[` +
 			`{"type":"text","text":"Hi "},{"type":"strong","content":[{"type":"text","text":"you"}]},{"type":"text","text":"."}]}]}`},
 		{"heading", "= Why git", `{"details":{},"blocks":[{"type":"heading","level":1,"text":"Why git","id":"why-git"}]}`},
@@ -29,7 +31,11 @@ func TestJSON(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := json.Marshal(mustParse(t, tc.src))
+			doc, err := parser.Parse("f.manu", tc.src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := json.Marshal(doc)
 			if err != nil {
 				t.Fatal(err)
 			}
