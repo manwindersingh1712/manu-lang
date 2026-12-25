@@ -21,7 +21,7 @@ import (
 var theme embed.FS
 
 var templates = template.Must(template.New("").Funcs(template.FuncMap{
-	"date":    func(t time.Time) string { return t.Format("2 January 2006") },
+	"date":    func(t time.Time) string { return t.Format("Jan 2, 2006") },
 	"iso":     func(t time.Time) string { return t.Format(time.DateOnly) },
 	"sameDay": func(a, b time.Time) bool { return a.Format(time.DateOnly) == b.Format(time.DateOnly) },
 }).ParseFS(theme, "theme/*.html"))
@@ -37,7 +37,9 @@ type page struct {
 	Post    Post
 	Body    template.HTML
 	Posts   []Post
-	HasHome bool // false when building a single post
+	HasHome bool   // false when building a single post
+	Tag     string // the tag a tag page is for
+	Root    string // the path from this page back to the homepage
 }
 
 // Build turns srcDir into a website in outDir. srcDir holds site.manu and a
@@ -66,6 +68,10 @@ func Build(srcDir, outDir string, opts Options) error {
 			return err
 		}
 		if p.Draft() && !opts.Drafts {
+			continue
+		}
+		if p.Slug == "tags" {
+			errs = append(errs, &manu.Error{File: file, Line: 1, Msg: `address "tags" is kept for tag pages: rename the folder or set :: slug`})
 			continue
 		}
 		if other, ok := bySlug[p.Slug]; ok {
@@ -98,6 +104,9 @@ func Build(srcDir, outDir string, opts Options) error {
 	if err := render(filepath.Join(outDir, "index.html"), "home.html", page{Site: cfg, Posts: posts, HasHome: true}); err != nil {
 		return err
 	}
+	if err := writeTags(outDir, cfg, posts); err != nil {
+		return err
+	}
 	return writeFeed(filepath.Join(outDir, "feed.xml"), cfg, posts)
 }
 
@@ -113,6 +122,24 @@ func BuildPost(file, outDir string) (Post, error) {
 		return Post{}, err
 	}
 	return p, writePost(outDir, cfg, p, false)
+}
+
+// writeTags writes tags/<tag>/index.html for every tag, listing its posts
+// newest first, in the same order as posts.
+func writeTags(outDir string, cfg Config, posts []Post) error {
+	byTag := map[string][]Post{}
+	for _, p := range posts {
+		for _, tag := range p.Doc.Details.TagList() {
+			byTag[tag] = append(byTag[tag], p)
+		}
+	}
+	for tag, tagged := range byTag {
+		data := page{Site: cfg, Posts: tagged, HasHome: true, Tag: tag, Root: "../../"}
+		if err := render(filepath.Join(outDir, "tags", tag, "index.html"), "tag.html", data); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func writeTheme(outDir string) error {
@@ -170,6 +197,11 @@ func copyAssets(src, dst string) error {
 			}
 			return nil
 		}
+		// A folder holding dst, such as an output folder inside the post's
+		// folder, would be copied into itself.
+		if d.IsDir() && path != src && contains(path, dst) {
+			return filepath.SkipDir
+		}
 		if d.IsDir() || strings.HasSuffix(name, ".manu") || name == "README.md" {
 			return nil
 		}
@@ -179,6 +211,17 @@ func copyAssets(src, dst string) error {
 		}
 		return copyFile(path, filepath.Join(dst, rel))
 	})
+}
+
+// contains reports whether path is dir or inside it.
+func contains(dir, path string) bool {
+	dir, err1 := filepath.Abs(dir)
+	path, err2 := filepath.Abs(path)
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func copyFile(src, dst string) error {

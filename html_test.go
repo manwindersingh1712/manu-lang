@@ -45,13 +45,13 @@ func TestHTML(t *testing.T) {
 		{"code block with no language", Document{Blocks: []Block{CodeBlock{Code: "x"}}},
 			"<pre><code>x</code></pre>\n"},
 		{"note", Document{Blocks: []Block{NamedBlock{Kind: "note", Blocks: []Block{para("Hi.")}}}},
-			"<aside class=\"note\">\n<p class=\"label\">Note</p>\n<p>Hi.</p>\n</aside>\n"},
+			"<aside class=\"block block-note\">\n<div class=\"block-label\">Note</div>\n<p>Hi.</p>\n</aside>\n"},
 		{"take", Document{Blocks: []Block{NamedBlock{Kind: "take", Blocks: []Block{para("Hi.")}}}},
-			"<aside class=\"take\">\n<p class=\"label\">My take</p>\n<p>Hi.</p>\n</aside>\n"},
+			"<aside class=\"block block-take\">\n<div class=\"block-label\">My take</div>\n<p>Hi.</p>\n</aside>\n"},
 		{"update", Document{Blocks: []Block{NamedBlock{Kind: "update", Date: "2027-01-10", Blocks: []Block{para("Fixed.")}}}},
-			"<aside class=\"update\">\n<p class=\"label\">Update <time datetime=\"2027-01-10\">2027-01-10</time></p>\n<p>Fixed.</p>\n</aside>\n"},
+			"<aside class=\"block block-update\">\n<div class=\"block-label\">Update · <time datetime=\"2027-01-10\">2027-01-10</time></div>\n<p>Fixed.</p>\n</aside>\n"},
 		{"picture", Document{Blocks: []Block{Figure{Caption: "A \"diagram\"", Src: "d.png"}}},
-			"<figure>\n<img src=\"d.png\" alt=\"A &#34;diagram&#34;\">\n<figcaption>A &#34;diagram&#34;</figcaption>\n</figure>\n"},
+			"<figure>\n<img src=\"d.png\" alt=\"A &#34;diagram&#34;\" loading=\"lazy\">\n<figcaption>A &#34;diagram&#34;</figcaption>\n</figure>\n"},
 
 		// Text inside a line
 		{"inline", Document{Blocks: []Block{Paragraph{Content: []Inline{

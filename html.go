@@ -71,18 +71,18 @@ func writeBlocks(b *strings.Builder, blocks []Block) {
 			}
 			b.WriteString(">" + html.EscapeString(bl.Code) + "</code></pre>\n")
 		case NamedBlock:
-			b.WriteString(`<aside class="` + bl.Kind + `">` + "\n")
-			b.WriteString(`<p class="label">` + namedLabels[bl.Kind])
+			b.WriteString(`<aside class="block block-` + bl.Kind + `">` + "\n")
+			b.WriteString(`<div class="block-label">` + namedLabels[bl.Kind])
 			if bl.Date != "" {
-				b.WriteString(` <time datetime="` + bl.Date + `">` + bl.Date + "</time>")
+				b.WriteString(` · <time datetime="` + bl.Date + `">` + bl.Date + "</time>")
 			}
-			b.WriteString("</p>\n")
+			b.WriteString("</div>\n")
 			writeBlocks(b, bl.Blocks)
 			b.WriteString("</aside>\n")
 		case Figure:
 			caption := html.EscapeString(bl.Caption)
 			b.WriteString("<figure>\n")
-			b.WriteString(`<img src="` + html.EscapeString(bl.Src) + `" alt="` + caption + `">` + "\n")
+			b.WriteString(`<img src="` + html.EscapeString(bl.Src) + `" alt="` + caption + `" loading="lazy">` + "\n")
 			b.WriteString("<figcaption>" + caption + "</figcaption>\n")
 			b.WriteString("</figure>\n")
 		}

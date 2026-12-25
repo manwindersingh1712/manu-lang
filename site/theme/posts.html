@@ -1,0 +1,9 @@
+{{define "posts"}}<ul class="posts">
+{{range .Posts}}<li>
+<a href="{{$.Root}}{{.Slug}}/">{{.Doc.Details.Title}}</a>
+<time datetime="{{iso .Published}}">{{date .Published}}</time>{{if .Draft}} · draft{{end}}
+{{with .Doc.Details.Summary}}<p>{{.}}</p>
+{{end}}</li>
+{{else}}<li>No posts yet.</li>
+{{end}}</ul>
+{{end}}

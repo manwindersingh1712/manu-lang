@@ -1,5 +1,6 @@
 :: title   Why I keep my blog in git
 :: summary Every edit, versioned forever.
+:: tags    git, writing
 :: date    2026-12-20
 
 A blog in git gets history for free. Every change is a commit, so readers can

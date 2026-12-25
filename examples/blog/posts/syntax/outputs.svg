@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16">
+  <title>One post.manu file becomes HTML, Markdown and JSON</title>
+  <g fill="none" stroke="#8a8f98" stroke-width="1.5">
+    <rect x="30" y="85" width="160" height="50" rx="6"/>
+    <rect x="430" y="20" width="180" height="46" rx="6"/>
+    <rect x="430" y="87" width="180" height="46" rx="6"/>
+    <rect x="430" y="154" width="180" height="46" rx="6"/>
+    <path d="M190 110 C 300 110, 320 43, 422 43"/>
+    <path d="M190 110 L 422 110"/>
+    <path d="M190 110 C 300 110, 320 177, 422 177"/>
+  </g>
+  <g fill="#8a8f98">
+    <path d="M422 38 l8 5 -8 5z"/>
+    <path d="M422 105 l8 5 -8 5z"/>
+    <path d="M422 172 l8 5 -8 5z"/>
+  </g>
+  <g fill="#6f8fb0" text-anchor="middle">
+    <text x="110" y="115">post.manu</text>
+    <text x="520" y="48">HTML · website</text>
+    <text x="520" y="115">Markdown · GitHub</text>
+    <text x="520" y="182">JSON · agents</text>
+  </g>
+</svg>

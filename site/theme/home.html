@@ -14,15 +14,7 @@
 <h1>{{.Site.Title}}</h1>
 {{with .Site.Description}}<p class="description">{{.}}</p>
 {{end}}</header>
-<ul class="posts">
-{{range .Posts}}<li>
-<a href="{{.Slug}}/">{{.Doc.Details.Title}}</a>
-<time datetime="{{iso .Published}}">{{date .Published}}</time>{{if .Draft}} · draft{{end}}
-{{with .Doc.Details.Summary}}<p>{{.}}</p>
-{{end}}</li>
-{{else}}<li>No posts yet.</li>
-{{end}}</ul>
-</main>
+{{template "posts" .}}</main>
 <footer><a href="feed.xml">RSS</a></footer>
 </body>
 </html>

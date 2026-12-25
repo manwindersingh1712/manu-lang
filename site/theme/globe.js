@@ -1,115 +1,116 @@
-// A small globe of dots. Its colours come from the post's address, so each
-// post has its own. It stays still until it is hovered or touched.
-(function () {
-  "use strict";
+// Dot globe.
+//
+// A sphere of fine dots, shaded by depth in two soft colours. Its tilt, starting
+// angle and colours come from data-seed (the post's address): same seed, same
+// globe.
+//
+// At rest it is completely still. Hover over it (or touch it) and it slowly
+// turns while the dots part around the pointer; move away and it settles.
+// Plain canvas, no libraries.
+{
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const darkMode = matchMedia('(prefers-color-scheme: dark)');
+  const TAU = Math.PI * 2;
 
-  // A small, repeatable random number generator, seeded from a string.
-  function seeded(text) {
-    var h = 2166136261;
-    for (var i = 0; i < text.length; i++) {
-      h ^= text.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return function () {
-      h += 0x6d2b79f5;
-      var t = h;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+  const hash = s => {
+    let h = 2166136261;
+    for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  };
+  const random = seed => () => { // mulberry32
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 
-  var dark = window.matchMedia("(prefers-color-scheme: dark)");
-  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Evenly spread points on a sphere (a Fibonacci lattice).
+  const COUNT = 900;
+  const points = Array.from({ length: COUNT }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / COUNT, ring = Math.sqrt(1 - y * y), th = i * 2.39996;
+    return [Math.cos(th) * ring, y, Math.sin(th) * ring];
+  });
 
-  function globe(canvas) {
-    var rand = seeded(canvas.dataset.seed || "manu");
-    var hue = Math.floor(rand() * 360);
-    var hues = [hue, (hue + 35 + rand() * 30) % 360, (hue + 300 + rand() * 30) % 360];
-    var bands = 2 + rand() * 3;
-    var phase = rand() * Math.PI * 2;
+  const start = canvas => {
+    const ctx = canvas.getContext('2d');
+    const r = random(hash(canvas.dataset.seed || 'manu'));
 
-    // Points spread evenly over a sphere (a Fibonacci lattice).
-    var n = 380;
-    var points = [];
-    for (var i = 0; i < n; i++) {
-      var y = 1 - (2 * (i + 0.5)) / n;
-      var r = Math.sqrt(1 - y * y);
-      var a = i * Math.PI * (3 - Math.sqrt(5));
-      var lat = Math.asin(y);
-      var c = Math.floor(((Math.sin(lat * bands + Math.cos(a) * 1.3 + phase) + 1) / 2) * 2.999);
-      points.push({ x: Math.cos(a) * r, y: y, z: Math.sin(a) * r, c: c });
-    }
+    // The post's globe.
+    const hueTop = 190 + r() * 40;            // soft teal to blue at the top...
+    const hueBottom = hueTop + 45 + r() * 25; // ...shading toward lilac at the bottom
+    const tilt = 0.2 + r() * 0.35;
+    const spin = r() * TAU;
 
-    var ctx = canvas.getContext("2d");
-    var size = canvas.clientWidth || 112;
-    var scale = window.devicePixelRatio || 1;
-    canvas.width = size * scale;
-    canvas.height = size * scale;
-    ctx.scale(scale, scale);
+    let w = 0, h = 0, dpr = 1, frame = 0, last = 0;
+    let energy = 0, want = 0, release = 0, time = 0;
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
-    var angle = rand() * Math.PI * 2;
-    var tilt = 0.4;
-    var spinning = false;
-    var last = 0;
-
-    function draw() {
-      var light = dark.matches ? 68 : 58;
-      var sat = dark.matches ? 30 : 38;
-      var R = size / 2 - 4;
-      ctx.clearRect(0, 0, size, size);
-      var cosA = Math.cos(angle), sinA = Math.sin(angle);
-      var cosT = Math.cos(tilt), sinT = Math.sin(tilt);
-      for (var i = 0; i < points.length; i++) {
-        var p = points[i];
-        var x = p.x * cosA + p.z * sinA;
-        var z = -p.x * sinA + p.z * cosA;
-        var y = p.y * cosT - z * sinT;
-        z = p.y * sinT + z * cosT;
-        var depth = (z + 1) / 2; // 0 at the back, 1 at the front
-        ctx.globalAlpha = 0.12 + depth * 0.78;
-        ctx.fillStyle = "hsl(" + hues[p.c] + "," + sat + "%," + light + "%)";
+    const draw = () => {
+      const dark = darkMode.matches;
+      ctx.clearRect(0, 0, w, h);
+      const R = Math.min(w, h) * 0.42, cx = w / 2, cy = h / 2; // fills the strip's height with a little air
+      const rot = spin + time * 0.35;
+      const cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt);
+      const reach = Math.max(40, R * 0.38);
+      for (const [x0, y0, z0] of points) {
+        const x1 = x0 * cr + z0 * sr, z1 = -x0 * sr + z0 * cr;
+        const y2 = y0 * ct - z1 * st, z2 = y0 * st + z1 * ct;
+        if (z2 < -0.15) continue; // only the near side, and a sliver of the edge
+        let x = cx + x1 * R, y = cy + y2 * R;
+        if (energy > 0.01) { // dots part around the pointer
+          const dx = x - pointer.x, dy = y - pointer.y, d = Math.hypot(dx, dy) || 1;
+          const f = energy * R * 0.18 * Math.exp(-(d * d) / (2 * reach * reach));
+          x += (dx / d) * f; y += (dy / d) * f;
+        }
+        const depth = (z2 + 0.15) / 1.15;
+        const hue = hueTop + (hueBottom - hueTop) * ((y0 + 1) / 2);
+        ctx.fillStyle = `hsla(${hue},55%,${dark ? 72 : 50}%,${0.25 + 0.65 * depth})`;
         ctx.beginPath();
-        ctx.arc(size / 2 + x * R, size / 2 - y * R, 0.7 + depth * 1.1, 0, Math.PI * 2);
+        ctx.arc(x, y, (0.45 + 1.15 * depth) * Math.max(0.75, R / 130), 0, TAU);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
-    }
+    };
 
-    function frame(now) {
-      if (!spinning) return;
-      if (last) angle += (now - last) * 0.0006;
+    const tick = now => {
+      frame = 0;
+      time += Math.min(0.05, (now - (last || now)) / 1000) * (reduced ? 0 : energy);
       last = now;
+      if (release && performance.now() > release) { want = 0; release = 0; }
+      energy += (want - energy) * (reduced ? 1 : 0.07);
+      pointer.x += (pointer.tx - pointer.x) * 0.15;
+      pointer.y += (pointer.ty - pointer.y) * 0.15;
       draw();
-      requestAnimationFrame(frame);
-    }
+      if (want || energy > 0.003 || release) frame = requestAnimationFrame(tick);
+      else { energy = 0; last = 0; draw(); } // settled: completely still, no loop running
+    };
+    const wake = () => { if (!frame) frame = requestAnimationFrame(tick); };
 
-    function start() {
-      if (spinning || still.matches) return;
-      spinning = true;
-      last = 0;
-      requestAnimationFrame(frame);
-    }
+    const aim = (e, jump) => {
+      const b = canvas.getBoundingClientRect();
+      pointer.tx = e.clientX - b.left; pointer.ty = e.clientY - b.top;
+      if (jump) { pointer.x = pointer.tx; pointer.y = pointer.ty; }
+    };
+    canvas.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { want = 1; release = 0; aim(e, energy < 0.05); wake(); } });
+    canvas.addEventListener('pointermove', e => { if (want) { aim(e); wake(); } });
+    canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { want = 0; wake(); } });
+    // Touch: wake on touch, settle a couple of seconds after the finger lifts.
+    canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { want = 1; release = 0; aim(e, true); wake(); } });
+    const lift = e => { if (e.pointerType !== 'mouse') { release = performance.now() + 2200; wake(); } };
+    canvas.addEventListener('pointerup', lift);
+    canvas.addEventListener('pointercancel', lift);
 
-    function stop() {
-      spinning = false;
-    }
+    const resize = () => {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      if (!w || !h) return;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pointer.x = pointer.tx = w / 2; pointer.y = pointer.ty = h / 2;
+      draw();
+    };
+    new ResizeObserver(resize).observe(canvas);
+    darkMode.addEventListener('change', () => { if (w) draw(); });
+  };
 
-    // A mouse spins it while hovering; a touch starts or stops it.
-    canvas.addEventListener("pointerenter", function (e) {
-      if (e.pointerType === "mouse") start();
-    });
-    canvas.addEventListener("pointerleave", function (e) {
-      if (e.pointerType === "mouse") stop();
-    });
-    canvas.addEventListener("pointerdown", function (e) {
-      if (e.pointerType === "mouse") return;
-      if (spinning) { stop(); } else { start(); }
-    });
-    dark.addEventListener("change", draw);
-    draw();
-  }
-
-  var canvases = document.querySelectorAll("canvas.globe");
-  for (var i = 0; i < canvases.length; i++) globe(canvases[i]);
-})();
+  for (const canvas of document.querySelectorAll('canvas.hero-art')) start(canvas);
+}

@@ -101,11 +101,17 @@ func (p *parser) detail(d *Details, num int, t string, seen map[string]bool) {
 		}
 	case "tags":
 		d.Tags = value
+		seenTag := map[string]bool{}
 		for _, tag := range d.TagList() {
-			if tag == "" {
+			switch {
+			case tag == "":
 				p.errorf(num, "tags has an empty tag between commas")
-				break
+			case !ValidSlug(tag):
+				p.errorf(num, "tag may use only a-z, 0-9 and single hyphens inside, not %q", tag)
+			case seenTag[tag]:
+				p.errorf(num, "tag %q is repeated", tag)
 			}
+			seenTag[tag] = true
 		}
 	case "date":
 		d.Date = value
@@ -324,7 +330,7 @@ func (p *parser) codeBlock(lines []line, i int, out *[]Block) int {
 	}
 	var code []string
 	for j := i + 1; j < len(lines); j++ {
-		if strings.TrimSpace(lines[j].text) == "```" {
+		if closesCode(lines[j].text) {
 			*out = append(*out, CodeBlock{Lang: lang, Code: strings.Join(code, "\n")})
 			return j
 		}
@@ -332,6 +338,12 @@ func (p *parser) codeBlock(lines []line, i int, out *[]Block) int {
 	}
 	p.errorf(open.num, "code block is never closed: add a line with ```")
 	return len(lines) - 1
+}
+
+// closesCode reports whether s closes a code block: exactly three backticks at
+// the start of the line. An indented ``` is code, so a code block can show one.
+func closesCode(s string) bool {
+	return strings.TrimRight(s, " \t") == "```"
 }
 
 var namedKinds = []string{"note", "tip", "warning", "take", "aside", "update"}
@@ -375,7 +387,7 @@ func (p *parser) namedBlock(lines []line, i int, inNamed bool, out *[]Block) int
 		t := strings.TrimSpace(lines[j].text)
 		switch {
 		case inCode:
-			inCode = t != "```"
+			inCode = !closesCode(lines[j].text)
 		case strings.HasPrefix(t, "```"):
 			inCode = true
 		case t == ":::" && depth > 0:

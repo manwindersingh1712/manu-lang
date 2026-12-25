@@ -160,7 +160,7 @@ spaces around it removed. Keys are lowercase. These are the keys:
 | `title` | **Required.** The post title |
 | `summary` | One line, used on the homepage and in feeds |
 | `hero` | The picture at the top of the post |
-| `tags` | Comma-separated |
+| `tags` | Comma-separated, such as `git, writing`. Each tag is written like a slug |
 | `date` | `YYYY-MM-DD`. Overrides the date taken from git |
 | `status` | `draft` or `published` (the default) |
 | `author` | Overrides the site author |
@@ -184,6 +184,8 @@ Hello.
 
 These are errors: a missing title, a key that is repeated, unknown or not
 lowercase, a detail with no value, and a `::` line after the body has started.
+A tag that is empty, repeated, or uses anything but `a-z`, `0-9` and single
+hyphens inside is an error, because each tag becomes an address.
 
 ## Comments and dividers
 
@@ -270,8 +272,8 @@ read as blocks. The kinds are `note`, `tip`, `warning`, `take` (the author's
 own opinion), `aside`, and `update YYYY-MM-DD` (a dated correction).
 
 ```html
-<aside class="take">
-<p class="label">My take</p>
+<aside class="block block-take">
+<div class="block-label">My take</div>
 <p>Version history is the most underrated feature a blog can have.</p>
 </aside>
 ```
@@ -292,7 +294,7 @@ its alt text, and is required.
 
 ```html
 <figure>
-<img src="diagram.png" alt="A diagram of the build">
+<img src="diagram.png" alt="A diagram of the build" loading="lazy">
 <figcaption>A diagram of the build</figcaption>
 </figure>
 ```
@@ -333,6 +335,10 @@ homepage, one folder per post with its pictures, and `feed.xml`. Every link
 between pages is relative, so the site works under any path, such as
 `https://manwindersingh.tech/blog`. Drafts are left out unless `-drafts` is
 given, and are never in the feed.
+
+Each tag gets a page at `tags/<tag>/`, listing its posts newest first. A
+post's date line links to its tags, and the feed lists them as categories.
+`tags` cannot be a post's address.
 
 Dates come from git, so they are never written by hand:
 

@@ -19,11 +19,12 @@ type channel struct {
 }
 
 type rssItem struct {
-	Title       string `xml:"title"`
-	Link        string `xml:"link"`
-	GUID        string `xml:"guid"`
-	PubDate     string `xml:"pubDate"`
-	Description string `xml:"description,omitempty"`
+	Title       string   `xml:"title"`
+	Link        string   `xml:"link"`
+	GUID        string   `xml:"guid"`
+	PubDate     string   `xml:"pubDate"`
+	Description string   `xml:"description,omitempty"`
+	Categories  []string `xml:"category"`
 }
 
 // writeFeed writes an RSS 2.0 feed of posts. Drafts are never included, even
@@ -45,6 +46,7 @@ func writeFeed(path string, cfg Config, posts []Post) error {
 			GUID:        link,
 			PubDate:     p.Published.Format(time.RFC1123Z),
 			Description: p.Doc.Details.Summary,
+			Categories:  p.Doc.Details.TagList(),
 		})
 	}
 	data, err := xml.MarshalIndent(feed, "", "  ")

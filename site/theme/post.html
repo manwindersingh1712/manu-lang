@@ -10,15 +10,17 @@
 {{end}}</head>
 <body>
 <main>
-{{if .HasHome}}<nav><a href="../">{{.Site.Title}}</a></nav>
-{{end}}<header class="post-head">
+{{if .HasHome}}<nav><a class="brand" href="../">{{.Site.Title}}</a></nav>
+{{end}}<article>
+<header class="post-head">
 <h1>{{.Post.Doc.Details.Title}}</h1>
-<p class="dates"><time datetime="{{iso .Post.Published}}">{{date .Post.Published}}</time>{{if not (sameDay .Post.Published .Post.Updated)}} · updated <time datetime="{{iso .Post.Updated}}">{{date .Post.Updated}}</time>{{end}}{{if .Post.Draft}} · draft{{end}}</p>
+<p class="meta"><time datetime="{{iso .Post.Published}}">{{date .Post.Published}}</time>{{if not (sameDay .Post.Published .Post.Updated)}} · updated <time datetime="{{iso .Post.Updated}}">{{date .Post.Updated}}</time>{{end}} · {{.Post.ReadingMinutes}} min read{{if .Post.Draft}} · draft{{end}}{{if .HasHome}}{{range $i, $tag := .Post.Doc.Details.TagList}}{{if $i}},{{else}} ·{{end}} <a href="../tags/{{$tag}}/">{{$tag}}</a>{{end}}{{end}}</p>
+</header>
 {{with .Post.Doc.Details.Hero}}<img class="hero" src="{{.}}" alt="">
-{{else}}<canvas class="globe" data-seed="{{.Post.Slug}}" width="112" height="112" aria-hidden="true"></canvas>
-{{end}}</header>
-<article>
-{{.Body}}</article>
+{{else}}<canvas class="hero-art" data-seed="{{.Post.Slug}}" aria-hidden="true"></canvas>
+{{end}}<div class="prose">
+{{.Body}}</div>
+</article>
 {{with .Post.History}}<p class="history"><a href="{{.}}">See every revision</a></p>
 {{end}}</main>
 {{if .HasHome}}<footer><a href="../feed.xml">RSS</a></footer>

@@ -1,0 +1,223 @@
+:: title   Manu syntax
+:: summary Every piece of syntax on one page: what you type, then what you get.
+:: tags    reference, manu
+:: date    2026-12-25
+:: author  Manwinder Singh
+:: status  published
+:: slug    syntax
+// Private comment: starts with two slashes and never appears on the page.
+// There is no hero line above, so this post gets its own dot globe.
+
+Each section shows the source first, then the real result.
+
+= Post details
+
+These lines go at the very top of the file. Only `title` is required.
+
+```
+:: title   My post
+:: summary One line for the homepage
+:: tags    go, writing
+:: date    2026-12-25
+:: author  Manwinder Singh
+:: status  draft
+:: slug    my-post
+:: hero    photo.jpg
+```
+
+- `date` is optional, because git already knows it
+- `status` is `draft` or `published`
+- `slug` sets the web address
+- `hero` takes a picture; leave it out for a dot globe
+
+= Paragraphs
+
+```
+Lines next to each other
+join into one paragraph.
+
+A blank line starts a new one.
+```
+
+Lines next to each other
+join into one paragraph.
+
+A blank line starts a new one.
+
+= Text styles
+
+```
+*strong*
+_emphasis_
+`code`
+[link](https://go.dev)
+*strong with _emphasis_ inside*
+```
+
+- *strong*
+- _emphasis_
+- `code`
+- [link](https://go.dev)
+- *strong with _emphasis_ inside*
+
+= Literal symbols
+
+Put a backslash before a symbol to show it as typed.
+
+```
+\*not strong\* and \_not emphasis\_
+```
+
+\*not strong\* and \_not emphasis\_
+
+You don't need one inside words or sums: snake_case and 2 * 3 are safe.
+
+= Headings
+
+```
+= Section
+== Subsection
+=== Small heading
+```
+
+The title of this section is a `=` heading. The other two look like this:
+
+== Subsection
+
+For a part of a section.
+
+=== Small heading
+
+For a part of a subsection.
+
+= Lists
+
+```
+- first
+- second, which carries on
+  after two spaces
+
+1. step one
+2. step two
+```
+
+- first
+- second, which carries on
+  after two spaces
+
+1. step one
+2. step two
+
+= Quotes
+
+```
+> A quote.
+>
+> Its second paragraph, with *style*.
+```
+
+> A quote.
+>
+> Its second paragraph, with *style*.
+
+= Code blocks
+
+The language name is optional.
+
+```
+  ```go
+  func add(a, b int) int {
+      return a + b
+  }
+  ```
+```
+
+```go
+func add(a, b int) int {
+    return a + b
+}
+```
+
+= Named blocks
+
+Open with three colons and a name. Close with three colons.
+
+```
+::: note
+Something worth knowing.
+:::
+```
+
+::: note
+Something worth knowing.
+:::
+
+::: tip
+A quicker or better way.
+:::
+
+::: warning
+Something that can go wrong.
+:::
+
+::: take
+My own opinion.
+:::
+
+::: aside
+A small detour.
+:::
+
+An update also needs a date:
+
+```
+::: update 2026-12-25
+What changed, and why.
+:::
+```
+
+::: update 2026-12-25
+What changed, and why.
+:::
+
+Blocks can hold lists, quotes and code too:
+
+::: tip
+Before you push:
+
+1. Run `manu check`
+2. Read the post once more
+:::
+
+= Pictures
+
+The picture sits in the same folder as the post. The text in brackets is its
+caption.
+
+```
+![From one file to three](outputs.svg)
+```
+
+![From one file to three](outputs.svg)
+
+= Divider
+
+```
+---
+```
+
+---
+
+= Comments
+
+```
+// Only visible in the source file.
+```
+
+Nothing appears here, which is the point.
+
+// See? This line is hidden on the page.
+
+= Not supported yet
+
+Tables, nested lists, footnotes and maths.

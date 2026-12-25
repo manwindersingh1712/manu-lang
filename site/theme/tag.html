@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Tag}} · {{.Site.Title}}</title>
+<link rel="stylesheet" href="../../style.css">
+<link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="../../feed.xml">
+</head>
+<body>
+<main class="home">
+<nav><a href="../../">{{.Site.Title}}</a></nav>
+<header>
+<h1>{{.Tag}}</h1>
+<p class="description">{{len .Posts}} {{if eq (len .Posts) 1}}post{{else}}posts{{end}} tagged {{.Tag}}</p>
+</header>
+{{template "posts" .}}</main>
+<footer><a href="../../feed.xml">RSS</a></footer>
+</body>
+</html>

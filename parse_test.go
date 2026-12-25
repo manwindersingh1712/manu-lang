@@ -110,6 +110,10 @@ func TestParse(t *testing.T) {
 			CodeBlock{Code: "*not* bold\n= not a heading"},
 		}},
 		{"empty code block", "```\n```", []Block{CodeBlock{}}},
+		{"indented fence is code", "```\n  ```go\n  x\n  ```\n```", []Block{
+			CodeBlock{Code: "  ```go\n  x\n  ```"},
+		}},
+		{"closing fence may have trailing spaces", "```\nx\n```  ", []Block{CodeBlock{Code: "x"}}},
 
 		// Named blocks
 		{"note", "::: note\nHello.\n:::", []Block{NamedBlock{Kind: "note", Blocks: []Block{para("Hello.")}}}},
@@ -118,6 +122,9 @@ func TestParse(t *testing.T) {
 		}},
 		{"::: inside code does not close", "::: tip\n```\n:::\n```\n:::", []Block{
 			NamedBlock{Kind: "tip", Blocks: []Block{CodeBlock{Code: ":::"}}},
+		}},
+		{"indented fence inside a named block is code", "::: tip\n```\n  ```\n:::\n```\n:::", []Block{
+			NamedBlock{Kind: "tip", Blocks: []Block{CodeBlock{Code: "  ```\n:::"}}},
 		}},
 
 		// Pictures
@@ -243,6 +250,9 @@ func TestParseErrors(t *testing.T) {
 		{"bad status", ":: status done", []string{`f.manu:1: status must be draft or published, not "done"`}},
 		{"bad slug", ":: slug My_Post", []string{`f.manu:1: slug may use only a-z, 0-9 and single hyphens inside, not "My_Post"`}},
 		{"empty tag", ":: tags a,,b", []string{"f.manu:1: tags has an empty tag between commas"}},
+		{"tag with capitals", ":: tags Go", []string{`f.manu:1: tag may use only a-z, 0-9 and single hyphens inside, not "Go"`}},
+		{"tag with a space", ":: tags open source", []string{`f.manu:1: tag may use only a-z, 0-9 and single hyphens inside, not "open source"`}},
+		{"repeated tag", ":: tags go, git, go", []string{`f.manu:1: tag "go" is repeated`}},
 		{"unsafe hero", ":: hero javascript:x", []string{"f.manu:1: hero: javascript: addresses are not allowed"}},
 		{"detail after body", "Body\n:: title X", []string{"f.manu:2: details (::) must come before the body"}},
 

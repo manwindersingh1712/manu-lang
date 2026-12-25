@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	manu "github.com/manwindersingh1712/manu-lang"
 )
 
 // write creates files under dir from a map of path to contents.
@@ -109,24 +111,25 @@ func TestBuild(t *testing.T) {
 	src, out := t.TempDir(), t.TempDir()
 	write(t, src, map[string]string{
 		"site.manu":                  siteManu,
-		"posts/older/post.manu":      ":: title Older\n:: date 2026-01-02\n\nFirst post.",
-		"posts/newer/post.manu":      ":: title Newer & better\n:: summary The second.\n:: date 2026-03-04\n\n![Cap](pic.png)",
+		"posts/older/post.manu":      ":: title Older\n:: tags go\n:: date 2026-01-02\n\nFirst post.",
+		"posts/newer/post.manu":      ":: title Newer & better\n:: summary The second.\n:: tags go, git\n:: date 2026-03-04\n\n![Cap](pic.png)",
 		"posts/newer/pic.png":        "png",
 		"posts/newer/README.md":      "copy for GitHub",
 		"posts/renamed/post.manu":    ":: title Renamed\n:: slug custom-address\n:: date 2026-02-03\n\nHi.",
-		"posts/unfinished/post.manu": ":: title Unfinished\n:: status draft\n\nNot ready.",
+		"posts/unfinished/post.manu": ":: title Unfinished\n:: tags draft-only\n:: status draft\n\nNot ready.",
 	})
 	if err := Build(src, out, Options{}); err != nil {
 		t.Fatal(err)
 	}
 
 	for _, f := range []string{"index.html", "feed.xml", "style.css", "globe.js",
-		"older/index.html", "newer/index.html", "newer/pic.png", "custom-address/index.html"} {
+		"older/index.html", "newer/index.html", "newer/pic.png", "custom-address/index.html",
+		"tags/go/index.html", "tags/git/index.html"} {
 		if _, err := os.Stat(filepath.Join(out, f)); err != nil {
 			t.Errorf("missing %s", f)
 		}
 	}
-	for _, f := range []string{"unfinished/index.html", "newer/README.md", "newer/post.manu"} {
+	for _, f := range []string{"unfinished/index.html", "newer/README.md", "newer/post.manu", "tags/draft-only"} {
 		if _, err := os.Stat(filepath.Join(out, f)); err == nil {
 			t.Errorf("%s should not be built", f)
 		}
@@ -144,19 +147,46 @@ func TestBuild(t *testing.T) {
 	post := read(t, filepath.Join(out, "newer", "index.html"))
 	for _, want := range []string{
 		"<h1>Newer &amp; better</h1>",
-		`<time datetime="2026-03-04">4 March 2026</time>`,
-		`<canvas class="globe" data-seed="newer"`,
-		`<img src="pic.png" alt="Cap">`,
-		`<a href="../">Notes</a>`,
+		`<time datetime="2026-03-04">Mar 4, 2026</time>`,
+		" · 1 min read",
+		`<canvas class="hero-art" data-seed="newer"`,
+		`<div class="prose">`,
+		`<img src="pic.png" alt="Cap" loading="lazy">`,
+		`<a class="brand" href="../">Notes</a>`,
 		`<a href="../feed.xml">RSS</a>`,
+		` · <a href="../tags/go/">go</a>, <a href="../tags/git/">git</a></p>`,
 	} {
 		if !strings.Contains(post, want) {
 			t.Errorf("post page is missing %q:\n%s", want, post)
 		}
 	}
 
+	goTag := read(t, filepath.Join(out, "tags", "go", "index.html"))
+	for _, want := range []string{
+		"<title>go · Notes</title>",
+		`<a href="../../">Notes</a>`,
+		"2 posts tagged go",
+		`<a href="../../newer/">Newer &amp; better</a>`,
+		`<link rel="stylesheet" href="../../style.css">`,
+	} {
+		if !strings.Contains(goTag, want) {
+			t.Errorf("tag page is missing %q:\n%s", want, goTag)
+		}
+	}
+	if n, o := strings.Index(goTag, "../../newer/"), strings.Index(goTag, "../../older/"); n < 0 || o < 0 || n > o {
+		t.Errorf("tag page should list posts newest first:\n%s", goTag)
+	}
+	if strings.Contains(goTag, "Renamed") {
+		t.Error("tag page lists a post without the tag")
+	}
+	if gitTag := read(t, filepath.Join(out, "tags", "git", "index.html")); !strings.Contains(gitTag, "1 post tagged git") {
+		t.Errorf("git tag page should count 1 post:\n%s", gitTag)
+	}
+
 	feed := read(t, filepath.Join(out, "feed.xml"))
 	for _, want := range []string{
+		"<category>go</category>",
+		"<category>git</category>",
 		"<link>https://example.com/blog/newer/</link>",
 		"<pubDate>Wed, 04 Mar 2026 00:00:00 +0000</pubDate>",
 		"<title>Newer &amp; better</title>",
@@ -196,6 +226,7 @@ func TestBuildReportsEveryMistake(t *testing.T) {
 		"posts/b/post.manu":        "No title.",
 		"posts/c/post.manu":        ":: title C\n:: slug a",
 		"posts/Bad_Name/post.manu": ":: title D",
+		"posts/tags/post.manu":     ":: title Tags",
 	})
 	err := Build(src, t.TempDir(), Options{})
 	if err == nil {
@@ -206,6 +237,7 @@ func TestBuildReportsEveryMistake(t *testing.T) {
 		"b/post.manu:1: a post needs a title",
 		`c/post.manu:1: address "a" is also used by`,
 		`Bad_Name/post.manu:1: "Bad_Name" cannot be used as the post's address`,
+		`tags/post.manu:1: address "tags" is kept for tag pages`,
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("errors are missing %q:\n%v", want, err)
@@ -215,7 +247,7 @@ func TestBuildReportsEveryMistake(t *testing.T) {
 
 func TestBuildPost(t *testing.T) {
 	dir, out := t.TempDir(), t.TempDir()
-	write(t, dir, map[string]string{"notes.manu": ":: title Notes\n:: status draft\n\nHi."})
+	write(t, dir, map[string]string{"notes.manu": ":: title Notes\n:: tags go\n:: status draft\n\nHi."})
 	p, err := BuildPost(filepath.Join(dir, "notes.manu"), out)
 	if err != nil {
 		t.Fatal(err)
@@ -224,8 +256,8 @@ func TestBuildPost(t *testing.T) {
 		t.Errorf("slug = %q, want notes", p.Slug)
 	}
 	page := read(t, filepath.Join(out, "notes", "index.html"))
-	if strings.Contains(page, "feed.xml") || strings.Contains(page, `href="../"`) {
-		t.Errorf("a single post should not link to a homepage or feed:\n%s", page)
+	if strings.Contains(page, "feed.xml") || strings.Contains(page, `href="../"`) || strings.Contains(page, "../tags/") {
+		t.Errorf("a single post should not link to a homepage, feed or tag pages:\n%s", page)
 	}
 }
 
@@ -291,5 +323,43 @@ func TestDateDetailWins(t *testing.T) {
 	}
 	if p.History != "" {
 		t.Errorf("History = %q for a file outside git, want none", p.History)
+	}
+}
+
+// Building into a folder inside the post's own folder must not copy the
+// output into itself.
+func TestBuildPostIntoItsOwnFolder(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"post.manu": ":: title Here\n\n![Pic](pic.png)", "pic.png": "png"})
+	out := filepath.Join(dir, "out")
+	if _, err := BuildPost(filepath.Join(dir, "post.manu"), out); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := BuildPost(filepath.Join(dir, "post.manu"), out); err != nil {
+		t.Fatalf("second build: %v", err)
+	}
+	slug := filepath.Base(dir)
+	if _, err := os.Stat(filepath.Join(out, slug, "pic.png")); err != nil {
+		t.Error("picture was not copied")
+	}
+	if _, err := os.Stat(filepath.Join(out, slug, "out")); err == nil {
+		t.Error("the output folder was copied into itself")
+	}
+}
+
+func TestReadingMinutes(t *testing.T) {
+	tests := []struct {
+		words, want int
+	}{
+		{0, 1}, {1, 1}, {200, 1}, {201, 2}, {1000, 5},
+	}
+	for _, tt := range tests {
+		doc, err := manu.Parse("f.manu", ":: title T\n\n"+strings.Repeat("word ", tt.words))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := (Post{Doc: doc}).ReadingMinutes(); got != tt.want {
+			t.Errorf("%d words: ReadingMinutes() = %d, want %d", tt.words, got, tt.want)
+		}
 	}
 }
